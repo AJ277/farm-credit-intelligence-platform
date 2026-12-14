@@ -9,6 +9,7 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 from dashboard.data import load_forecast_data
+from scripts.secure_launcher import CalledProcessError, TimeoutExpired, get_data
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -179,31 +180,17 @@ st.caption(
 # FCA financial and documentary intelligence
 # --------------------------------------------------
 
-import subprocess
 
 
 @st.cache_data(ttl=300)
 def load_fca_data():
     """Retrieve validated data from the platform launcher."""
 
-    launcher = ROOT / "scripts" / "platform.sh"
-
-    def run_component(*arguments):
-        result = subprocess.run(
-            [str(launcher), *arguments],
-            cwd=ROOT,
-            capture_output=True,
-            text=True,
-            check=True,
-            timeout=120,
-        )
-        return json.loads(result.stdout)
-
-    financial = run_component(
+    financial = get_data(
         "finance", "--limit", "5"
     )
 
-    documents = run_component(
+    documents = get_data(
         "documents",
         "Farm Credit System funding conditions",
         "--mode",
@@ -220,8 +207,8 @@ try:
     financial_df, documents = load_fca_data()
 
 except (
-    subprocess.CalledProcessError,
-    subprocess.TimeoutExpired,
+    CalledProcessError,
+    TimeoutExpired,
     ValueError,
     OSError,
 ) as error:

@@ -3,14 +3,17 @@
 
 import csv
 import math
-import subprocess
 import json
 from pathlib import Path
 
+# Support both direct script execution and package imports.
+if __package__:
+    from .secure_launcher import get_data
+else:
+    from secure_launcher import get_data
+
 
 ROOT = Path(__file__).resolve().parents[1]
-
-LAUNCHER = ROOT / "scripts/platform.sh"
 
 USDA = (
     ROOT
@@ -29,21 +32,6 @@ FORECAST = (
 )
 
 REPORT = ROOT / "output" / "combined_report.md"
-
-
-def get_data(*arguments):
-    """Retrieve JSON data using the unified platform launcher."""
-
-    result = subprocess.run(
-        [str(LAUNCHER), *arguments],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        check=True,
-        timeout=120,
-    )
-
-    return json.loads(result.stdout)
 
 
 def load_usda_yields():
