@@ -1,0 +1,38 @@
+# Repository security gates — maintainer setup
+
+The connected GitHub integration cannot administer branch protection. Repository ruleset listing returned an empty list on 2026-12-14; legacy protection status is unknown because its API returned 403. The following are proposed controls, not enabled settings.
+
+## 1. Inspect alerts and evidence
+
+1. Open repository **Security and quality** (or **Security**) > **Code scanning**. Filter for appsec-devsecops if available; check open alerts and confirm which branch/analysis is shown. If the default-branch view lacks a scan, that is not evidence of zero findings.
+2. Open [run #10](https://github.com/AJ277/farm-credit-intelligence-platform/actions/runs/49351302197), download bandit-results and dependency-audit ZIP artifacts, and review the JSON. Keep the reports private if they contain sensitive data.
+3. Record each actual alert with validation evidence, fix/retest status or a documented risk decision.
+
+## 2. Require CI before merging
+
+In repository **Settings > Rules > Rulesets**, choose a new branch ruleset (or use **Settings > Branches** for classic branch protection if that is available instead). Name it Main - AppSec quality gate. Target only the default branch main. Do not target the development branch.
+
+Proposed settings:
+
+- Require pull requests before merging.
+- Require status checks to pass before merging; select the exact checks as GitHub lists them, corresponding to:
+  - Bandit source scan
+  - Python dependency audit
+  - Gitleaks repository scan
+  - CodeQL Python analysis
+  - Secure launcher regression tests
+- Require branches to be up to date before merging if appropriate.
+- Block force pushes and branch deletion on main.
+- For a solo repository, do not require an independent approving reviewer unless one is available; authors cannot approve their own PR.
+- Review bypass settings carefully to avoid self-lockout; use minimum privileges.
+- If the plan and UI support required code-scanning results, configure alert severity thresholds separately. A successful CodeQL workflow is not equivalent to zero alerts. Bandit currently fails only on high severity and medium-or-higher confidence; evaluate a stricter policy after triage.
+
+Save/activate only after the exact checks are selectable. Verify the rule on a pull request; if checks are not selectable or the rule is not enforced, record that as a limitation. Do not merge the current draft PR until the remaining review and local tests are finished.
+
+## 3. Continuous monitoring
+
+The workflow has a weekly schedule and PR/push triggers. Scheduled execution and manual dispatch depend on the workflow being present on the default branch; these are not yet verified because main has not received the AppSec workflow. Once approved and merged, confirm a scheduled run and set up regular review of findings.
+
+## 4. Local verification
+
+Follow [the AppSec runbook](README.md) to run ZAP against the owned local Streamlit instance. Keep the dashboard bound to loopback. Confirm full integration with local data, then capture sanitized DAST evidence. A successful passive baseline does not prove the absence of all vulnerabilities.
