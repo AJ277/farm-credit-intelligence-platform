@@ -36,3 +36,7 @@ The workflow has a weekly schedule and PR/push triggers. Scheduled execution and
 ## 4. Local verification
 
 Follow [the AppSec runbook](README.md) to run ZAP against the owned local Streamlit instance. Keep the dashboard bound to loopback. Confirm full integration with local data, then capture sanitized DAST evidence. A successful passive baseline does not prove the absence of all vulnerabilities.
+
+## 5. Implementation evidence — 2026-12-14
+
+The maintainer created and activated [Main - AppSec Security Gate](https://github.com/AJ277/farm-credit-intelligence-platform/rules/29506884). The repository ruleset API confirmed enforcement=active, target=default branch, no bypass actors, deletion and non-fast-forward restrictions, required pull requests with zero approvals, and all five named status checks bound to GitHub Actions. Strict up-to-date branch checking is currently false; enabling it is recommended and remains pending. Separate CodeQL alert-result enforcement is not configured, because the default branch has not yet been scanned. A screenshot of the development branch's code-scanning view showed zero open alerts; the individual alert API was not accessible. Actual negative-path enforcement (blocking a failing PR) remains untested. No merge has been performed.
