@@ -63,5 +63,10 @@ class SecureLauncherTests(unittest.TestCase):
             launcher.get_data("finance", "--limit", "5")
 
 
+class IntentionalSecurityGateFailure(unittest.TestCase):
+    def test_negative_control_must_fail(self):
+        self.fail("INTENTIONAL TEST ONLY: required security gate must block merge")
+
+
 if __name__ == "__main__":
     unittest.main()
