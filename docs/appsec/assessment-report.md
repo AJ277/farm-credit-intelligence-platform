@@ -1,8 +1,8 @@
 # Application security assessment — interim technical report
 
-**Assessment date:** 2026-12-14  
+**Assessment dates:** 2026-12-14–2026-12-15 (PST)  
 **System:** Farm Credit Intelligence & Analytics Platform (independent portfolio lab)  
-**Scope:** Master repository Python source in dashboard/, forecasting/, scripts/; pinned dashboard dependency inventory; Git history; CI regression tests. No official FCA systems were tested.
+**Scope:** Master repository Python source in dashboard/, forecasting/, scripts/; pinned dashboard dependency inventory; Git history; CI regression tests; local WSL dashboard runtime and passive HTTP scan. No official FCA systems were tested.
 
 ## Executive summary
 
@@ -37,16 +37,41 @@ The shared secure launcher still imports subprocess and invokes a local executab
 
 The maintainer activated ruleset 29506884, verified via the GitHub API: five required checks, strict up-to-date enforcement, pull requests required, deletion and force-push restrictions, and no bypass actors. Controlled PR #2 was blocked after one intentional regression failure and four successful scanning jobs; closed without merging and temporary branch deletion verified. See [security gate evidence](security-gates.md). Separate CodeQL alert severity enforcement remains pending.
 
+## Local runtime and passive DAST baseline — 2026-12-15 PST
+
+At local commit a686814, six secure-launcher regression tests passed; all four submodules were initialized. Streamlit 1.67.0 ran in the existing Python 3.13.18 virtual environment. Health returned HTTP 200 and ss confirmed WSL loopback binding at 127.0.0.1:8501. The ignored .env configuration file was initially mode 644 and changed to 600; stat confirmed the correction (APPSEC-007). No disclosure was demonstrated. The agricultural forecasting dashboard loaded; real finance/document interactions and end-to-end combined report verification remain pending.
+
+ZAP 2.17.1, generated 2026-12-16 04:04:25 UTC (December 15 PST), targeted only http://127.0.0.1:8501. The Automation Framework plan used a one-minute traditional spider, passive scan configuration/wait and HTML/JSON report generation; no active scanner job. The supplied terminal output reported 77 URLs, 60 passing rule groups, 8 warning rule groups and 0 failed rule groups. JSON and HTML agree on 11 distinct alert variants: 0 high, 2 medium, 6 low, 3 informational. The JSON insight counted 68 endpoints, 86% JavaScript content types and 14 internal log warnings; zap.log was not supplied for review. The scanner caps alerts per rule, and these counts are not exhaustive coverage of interactive WebSocket or business logic.
+
+| Alert variant | Risk / confidence | Register ID |
+|---|---|---|
+| 10020-1 anti-clickjacking | Medium / Medium | APPSEC-008 |
+| 10021 nosniff | Low / Medium | APPSEC-009 |
+| 10038-1 CSP | Medium / High | APPSEC-010 |
+| 10049-3 cacheable content | Informational / Medium | APPSEC-011 |
+| 10063-1 Permissions-Policy | Low / Medium | APPSEC-012 |
+| 10096 timestamp | Low / Low | APPSEC-013 |
+| 10109 modern application | Informational / Medium | APPSEC-014 |
+| 90004-2 COEP | Low / Medium | APPSEC-015 |
+| 90004-3 COOP | Low / Medium | APPSEC-016 |
+| 90004-1 CORP | Low / Medium | APPSEC-017 |
+| 10049-2 storable non-cacheable | Informational / Medium | APPSEC-018 |
+
+Prioritize browser security headers via a loopback-only reverse proxy with WebSocket support. Test CSP compatibility and cross-origin policies; avoid weakening built-in CORS or XSRF. Public static asset caching may be appropriate; inspect the reported OpenAPI response and timestamp context before final disposition. The modern application alert reflects scanner coverage, not a demonstrated vulnerability. No findings have been suppressed or accepted. Raw artifacts remain local; SHA-256 of supplied files:
+- JSON: b7f44b57435e4690d820638f8fb7d2f6d7750ea8f0c455e69c29da7c0cf08046
+- HTML: 659de9ed9c437926e647b4b8185b4f30f26a3ed4c0ffea7bc5b07f8ffcf2f044
+- YAML: 3ef216d191d4b1225d0cbd065017f15ed95293a5d1da9fc9394bfe75b02e71ee
+
 ## Secure development alignment
 
-Conceptual mapping to NIST SP 800-218 SSDF v1.1: PW.1 secure design (STRIDE), PW.5 secure coding (allowlist), PW.7 code review and analysis (Bandit/CodeQL), PW.8 executable testing (security regression; dynamic testing pending), RV.1 vulnerability identification (scanner results), RV.2 assessment and remediation (register and retest), PO.4 criteria for security checks (workflow gates and verified negative-path repository enforcement). This is a practice mapping, not a certification or formal compliance assessment.
+Conceptual mapping to NIST SP 800-218 SSDF v1.1: PW.1 secure design (STRIDE), PW.5 secure coding (allowlist), PW.7 code review and analysis (Bandit/CodeQL), PW.8 executable testing (security regression and passive DAST baseline; remediation retest pending), RV.1 vulnerability identification (scanner results), RV.2 assessment and remediation (register and retest), PO.4 criteria for security checks (workflow gates and verified negative-path repository enforcement). This is a practice mapping, not a certification or formal compliance assessment.
 
 ## Remaining acceptance criteria
 
 1. Obtain maintainer review and explicit residual risk decision for APPSEC-006; retain APPSEC-005 for monitoring. Static artifact review completed; CodeQL branch screenshot showed zero open alerts.
-2. On the configured development machine, check out the AppSec branch, verify full dashboard and report integration, perform local OWASP ZAP passive baseline and evaluate alerts. Never scan external FCA/USDA services.
+2. Verify full dashboard and report integration, implement staged HTTP security headers, review cache/API and timestamp evidence, and repeat the local ZAP scan on the intended hardened entry point. Never scan external FCA/USDA services.
 3. After approved initial merge and a successful main-branch CodeQL scan, evaluate separate alert severity enforcement and confirm scheduled CI operation.
 4. Review CI action and tool version pinning, assess separate submodules, and document limitations. Do not claim complete platform coverage.
 5. Obtain maintainer review, complete any additional remediation and publish a final dated report before merging.
 
-No DAST, final release approval, formal risk acceptance, or production deployment is claimed in this interim report.
+Passive DAST baseline completed; no active attack scanning, final release approval, formal risk acceptance, or production deployment is claimed.
