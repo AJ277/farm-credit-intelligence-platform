@@ -7,6 +7,35 @@ This platform integrates Farm Credit Administration (FCA) financial data, USDA a
 The objective is to demonstrate practical capabilities in financial analytics, data engineering, statistical modeling, reproducibility, and evidence-based research.
 
 
+## Application Security and DevSecOps
+
+The independent local research platform also serves as an application security portfolio project. The assessment covers the shared Python launcher, Streamlit dashboard, pinned dashboard dependencies, GitHub Actions security checks, and a loopback-only NGINX reverse proxy.
+
+### Security assessment results
+
+| Metric | Baseline | Retest |
+|---|---:|---:|
+| Bandit reported findings | 4 | 2 |
+| ZAP distinct reported alert variants | 11 | 4 |
+| ZAP warning groups | 8 | 4 |
+| ZAP high-severity alert variants | 0 | 0 |
+
+The recorded passive ZAP assessment discovered 77 URLs; the final scan reported 64 passing rule groups and four warning groups. The recorded dependency audit reported no known vulnerabilities among 107 audited entries. These counts reflect the tested scope and scan date, not a guarantee of security.
+
+The project demonstrates:
+
+- STRIDE threat modeling, vulnerability tracking, manual finding validation, and documented remediation and retesting.
+- Allowlisted, shell-free command execution and six automated secure-launcher regression tests.
+- CI-integrated Bandit, CodeQL, pip-audit, and Gitleaks checks.
+- Mandatory status checks and a controlled negative test demonstrating that a failed required check blocked merging.
+- Local OWASP ZAP passive testing and NGINX response-header hardening.
+
+[Post-merge Application Security CI](https://github.com/AJ277/farm-credit-intelligence-platform/actions/runs/49876041163): all five jobs passed on December 16, 2026.
+
+**Assessment evidence:** [AppSec documentation](docs/appsec/README.md) | [Assessment report](docs/appsec/assessment-report.md) | [Threat model](docs/appsec/threat-model.md) | [Security gates](docs/appsec/security-gates.md) | [Vulnerability register](docs/appsec/vulnerability-register.csv) | [Dated closeout record](docs/appsec/AppSec_Assessment_Closeout_2026-12-15.md).
+
+**Scope and limitations:** Residual findings and follow-up actions remain documented; final state-selection and source-link interaction verification and documentation reconciliation are outstanding. Passive scanning, a successful CI run, and this local laboratory assessment do not establish production readiness, exhaustive coverage of all component repositories, or formal compliance certification.
+
 ## Analytics Dashboard Preview
 
 The Streamlit dashboard integrates financial screening,
