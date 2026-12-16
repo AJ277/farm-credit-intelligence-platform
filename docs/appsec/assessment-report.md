@@ -62,16 +62,37 @@ Prioritize browser security headers via a loopback-only reverse proxy with WebSo
 - HTML: 659de9ed9c437926e647b4b8185b4f30f26a3ed4c0ffea7bc5b07f8ffcf2f044
 - YAML: 3ef216d191d4b1225d0cbd065017f15ed95293a5d1da9fc9394bfe75b02e71ee
 
+## Local NGINX hardening and DAST retest — 2026-12-15 PST
+
+Maintainer implemented a Docker NGINX reverse proxy on WSL loopback port 8502 forwarding to Streamlit on port 8501, with HTTP/1.1 WebSocket forwarding and a read-only configuration mount. nginx -t succeeded. HTTP health and root requests succeeded; root response showed X-Frame-Options DENY, X-Content-Type-Options nosniff, Referrer-Policy no-referrer, Permissions-Policy denying camera/microphone/geolocation and enforcing CSP (script-src self, style-src self unsafe-inline, restricted resource sources, object-src none and frame-ancestors none). ss confirmed both listeners on 127.0.0.1. No COEP, COOP or CORP directive was explicitly added. Browser interaction and end-to-end reports through the proxy remain unverified. Direct upstream access remains possible locally; the new headers apply to the proxy entry point only.
+
+Retest ZAP 2.17.1 report generated 2026-12-16 04:13:00 UTC (December 15 PST), targeting http://127.0.0.1:8502. YAML confirmed the same one-minute traditional spider/passive scan plan, no active scan. HTML and JSON agree.
+
+| Metric | Direct baseline | Proxy retest |
+|---|---:|---:|
+| URLs (terminal output) | 77 | 77 |
+| Endpoints (JSON insight) | 68 | 68 |
+| Passing rule groups | 60 | 63 |
+| Warning groups | 8 | 5 |
+| Failed rule groups | 0 | 0 |
+| High / medium / low / informational alert variants | 0 / 2 / 6 / 3 | 0 / 1 / 2 / 2 |
+| Distinct alert variants | 11 | 5 |
+
+The missing anti-clickjacking, nosniff, CSP, and Permissions-Policy alerts were not reproduced and their corrective headers were independently observed (APPSEC-008/009/010/012); final browser acceptance is pending. New medium/high-confidence CSP inline-style warning 10055-6 is APPSEC-019. Retest also reports CORP (90004-1), timestamp (10096), modern application (10109), and cacheable content (10049-3). COEP, COOP, and storable non-cacheable variants were not reproduced but no corresponding corrective control was implemented, so those are not closed. The reduction is 37.5% of warning groups and 54.5% of distinct alert variants, not measured risk reduction. No rules ignored per terminal output. Fourteen internal scanner log warnings remain unreviewed; identical endpoint counts do not prove identical coverage. Raw reports remain local. Supplied retest artifact SHA-256 hashes:
+- JSON: d871af61d3e8f86f6966d7ec626b14aaa161a01ab03c3a3dffc6bc3e4ce786bf
+- HTML: b61cb46dd8eeb24e8fa68897ca5e3076746004c6adc7cf64e006a9b58e6a4158
+- YAML: e2c575bd80c986b4152d8ae8f193458eeead18edfa3ef861ae77d697934b9470
+
 ## Secure development alignment
 
-Conceptual mapping to NIST SP 800-218 SSDF v1.1: PW.1 secure design (STRIDE), PW.5 secure coding (allowlist), PW.7 code review and analysis (Bandit/CodeQL), PW.8 executable testing (security regression and passive DAST baseline; remediation retest pending), RV.1 vulnerability identification (scanner results), RV.2 assessment and remediation (register and retest), PO.4 criteria for security checks (workflow gates and verified negative-path repository enforcement). This is a practice mapping, not a certification or formal compliance assessment.
+Conceptual mapping to NIST SP 800-218 SSDF v1.1: PW.1 secure design (STRIDE), PW.5 secure coding (allowlist), PW.7 code review and analysis (Bandit/CodeQL), PW.8 executable testing (security regression and passive DAST baseline/retest), RV.1 vulnerability identification (scanner results), RV.2 assessment and remediation (register and retest), PO.4 criteria for security checks (workflow gates and verified negative-path repository enforcement). This is a practice mapping, not a certification or formal compliance assessment.
 
 ## Remaining acceptance criteria
 
 1. Obtain maintainer review and explicit residual risk decision for APPSEC-006; retain APPSEC-005 for monitoring. Static artifact review completed; CodeQL branch screenshot showed zero open alerts.
-2. Verify full dashboard and report integration, implement staged HTTP security headers, review cache/API and timestamp evidence, and repeat the local ZAP scan on the intended hardened entry point. Never scan external FCA/USDA services.
+2. Complete browser and report integration through the loopback proxy, review residual CSP and cross-origin policies, validate cache/API and timestamp evidence, preserve reproducible proxy configuration, and obtain owner risk dispositions. Repeat passive scan if policies change. Never scan external FCA/USDA services.
 3. After approved initial merge and a successful main-branch CodeQL scan, evaluate separate alert severity enforcement and confirm scheduled CI operation.
 4. Review CI action and tool version pinning, assess separate submodules, and document limitations. Do not claim complete platform coverage.
 5. Obtain maintainer review, complete any additional remediation and publish a final dated report before merging.
 
-Passive DAST baseline completed; no active attack scanning, final release approval, formal risk acceptance, or production deployment is claimed.
+Passive DAST baseline and initial remediation retest completed; no active attack scanning, final release approval, formal risk acceptance, or production deployment is claimed.
