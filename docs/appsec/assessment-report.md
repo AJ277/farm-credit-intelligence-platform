@@ -87,6 +87,27 @@ The missing anti-clickjacking, nosniff, CSP, and Permissions-Policy alerts were 
 
 Maintainer supplied screenshots of agricultural forecasts (41 states, development MAE 15.35 BU/acre), state selection changing from five to eight states with chart updates, financial screening (2026Q3, five displayed institutions, highest nonaccrual ratio 2.470%), and document intelligence excerpts, page references, and lexical scores. The final document screenshot explicitly shows localhost:8502; earlier dashboard screenshots omit the address bar and were supplied in response to proxy acceptance testing. A linked public FCA PDF opened in a separate browser tab. These observations support the tested dashboard workflows, not exhaustive browser testing or verification of the combined-report CLI. The proxy configuration is still local; reproducibility documentation is pending.
 
+## Final cross-origin hardening and combined report verification — 2026-12-15 PST
+
+The maintainer added CORP same-origin, COEP require-corp and COOP same-origin to the local NGINX proxy in stages; nginx -t and reload succeeded, and curl confirmed all three headers. The third passive scan reported 63 passing and 5 warning groups (CORP no longer reported, COEP warning returned). The fourth scan's terminal output reported 64 passing, 4 warning groups, 0 failed, 0 ignored and 77 URLs. ZAP 2.17.1 JSON and HTML were independently parsed and agree on four alert variants, 0 high, 1 medium, 1 low, 2 informational, with 68 endpoints in the JSON. The YAML confirms a one-minute traditional spider and passive analysis only on 127.0.0.1:8502. Rule 90004 passed and all three missing isolation header variants were absent. Final browser compatibility after the added isolation headers has not yet been confirmed. Direct upstream port 8501 still bypasses proxy headers.
+
+| Metric | Baseline | Initial proxy | Final hardened proxy |
+|---|---:|---:|---:|
+| Distinct alert variants | 11 | 5 | 4 |
+| Warning groups | 8 | 5 | 4 |
+| Passing rule groups | 60 | 63 | 64 |
+| High / medium / low / informational | 0 / 2 / 6 / 3 | 0 / 1 / 2 / 2 | 0 / 1 / 1 / 2 |
+| URLs | 77 | 77 | 77 |
+
+This is a 63.6% reduction in reported distinct alert variants and 50% reduction in warning groups, not a quantified security risk reduction. Fourteen scanner log warnings remain unreviewed. Final report generation time 2026-12-16 04:31:54 UTC. Remaining alert types: 10055-6 inline styles (Medium/High confidence, 3 instances); 10096 timestamp (Low/Low, 2); 10109 modern application (Informational/Medium, 3); 10049-3 cacheable content (Informational/Medium, 4). APPSEC-018 is not reproduced but remains pending endpoint review; no corresponding corrective cache policy was added. Formal risk acceptance remains pending.
+
+SHA-256 of supplied final artifacts:
+- JSON: 8540064e4867d345884c89280833ec704669560a25c87cb6ee1b642796043447
+- HTML: 7bb1c8e76bc1ff72de52aaa5d5faab8336074a858a63bee54b7167d28c056da8
+- YAML: 27f8de08ab8d54142facc9abd22624c0d5121ae7b4e0dbe20ab045a5b5419ba5
+
+Combined-report CLI executed in the existing virtual environment and generated a 2.8 KB Markdown report. Supplied head and tail show 2026Q3 financial screening, 2025 USDA indicators, experimental 2026 forecasts, development MAE, FCA page references, source attribution and explicit research limitations. This verifies report generation and inspected sections, not independent accuracy of every underlying data point. Final proxy configuration capture, post-isolation browser verification and residual risk decisions remain outstanding.
+
 ## Secure development alignment
 
 Conceptual mapping to NIST SP 800-218 SSDF v1.1: PW.1 secure design (STRIDE), PW.5 secure coding (allowlist), PW.7 code review and analysis (Bandit/CodeQL), PW.8 executable testing (security regression and passive DAST baseline/retest), RV.1 vulnerability identification (scanner results), RV.2 assessment and remediation (register and retest), PO.4 criteria for security checks (workflow gates and verified negative-path repository enforcement). This is a practice mapping, not a certification or formal compliance assessment.
@@ -94,7 +115,7 @@ Conceptual mapping to NIST SP 800-218 SSDF v1.1: PW.1 secure design (STRIDE), PW
 ## Remaining acceptance criteria
 
 1. Obtain maintainer review and explicit residual risk decision for APPSEC-006; retain APPSEC-005 for monitoring. Static artifact review completed; CodeQL branch screenshot showed zero open alerts.
-2. Complete combined-report CLI verification, review residual CSP and cross-origin policies, validate cache/API and timestamp evidence, preserve reproducible proxy configuration, and obtain owner risk dispositions. Repeat passive scan if policies change. Never scan external FCA/USDA services.
+2. Verify browser compatibility after final isolation policies, review residual CSP, validate cache/API and timestamp evidence, preserve exact tested proxy configuration, and obtain owner risk dispositions. Combined-report generation and inspected sections verified. Repeat passive scan if policies change. Never scan external FCA/USDA services.
 3. After approved initial merge and a successful main-branch CodeQL scan, evaluate separate alert severity enforcement and confirm scheduled CI operation.
 4. Review CI action and tool version pinning, assess separate submodules, and document limitations. Do not claim complete platform coverage.
 5. Obtain maintainer review, complete any additional remediation and publish a final dated report before merging.
