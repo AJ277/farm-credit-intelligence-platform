@@ -108,6 +108,27 @@ SHA-256 of supplied final artifacts:
 
 Combined-report CLI executed in the existing virtual environment and generated a 2.8 KB Markdown report. Supplied head and tail show 2026Q3 financial screening, 2025 USDA indicators, experimental 2026 forecasts, development MAE, FCA page references, source attribution and explicit research limitations. This verifies report generation and inspected sections, not independent accuracy of every underlying data point. Final proxy configuration capture, post-isolation browser verification and residual risk decisions remain outstanding.
 
+## Reproducible NGINX configuration
+
+The maintainer supplied the tested NGINX configuration, preserved in [nginx/default.conf](nginx/default.conf) in commit bed59c2f9db7228a616b451aa26cb04a605ce982. Repository content was fetched and compared with the supplied text. A local byte-for-byte comparison remains available to the maintainer. The downloaded NGINX image digest reported by Docker was sha256:2ece2c0e9b7e6585b9877609bb3d843d8fd336abc61a05b5b11661e313fdc442.
+
+For a new local Linux/WSL lab instance, start Streamlit on 127.0.0.1:8501 using the configured project environment, then from the repository root validate and launch the proxy (port 8502 must be free; do not launch a second container with the existing name):
+
+```bash
+IMAGE=nginx@sha256:2ece2c0e9b7e6585b9877609bb3d843d8fd336abc61a05b5b11661e313fdc442
+sudo docker run --rm --network host \
+  -v "$PWD/docs/appsec/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro" \
+  "$IMAGE" nginx -t
+sudo docker run -d --name fca-security-proxy --network host \
+  -v "$PWD/docs/appsec/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro" \
+  "$IMAGE"
+curl -fsS http://127.0.0.1:8502/_stcore/health
+curl -sS -D - -o /dev/null http://127.0.0.1:8502/
+ss -ltnp | grep -E ':8501|:8502'
+```
+
+These reproduction commands use the reported digest instead of the mutable stable tag; the digest-pinned invocation itself has not been rerun. The configuration is for a local lab, not production: direct upstream access is still possible locally, and TLS, authentication, upstream isolation and deployment-specific resource policies need separate design and testing before external exposure. Final browser verification following the cross-origin header changes and residual finding dispositions remain pending.
+
 ## Secure development alignment
 
 Conceptual mapping to NIST SP 800-218 SSDF v1.1: PW.1 secure design (STRIDE), PW.5 secure coding (allowlist), PW.7 code review and analysis (Bandit/CodeQL), PW.8 executable testing (security regression and passive DAST baseline/retest), RV.1 vulnerability identification (scanner results), RV.2 assessment and remediation (register and retest), PO.4 criteria for security checks (workflow gates and verified negative-path repository enforcement). This is a practice mapping, not a certification or formal compliance assessment.
@@ -115,7 +136,7 @@ Conceptual mapping to NIST SP 800-218 SSDF v1.1: PW.1 secure design (STRIDE), PW
 ## Remaining acceptance criteria
 
 1. Obtain maintainer review and explicit residual risk decision for APPSEC-006; retain APPSEC-005 for monitoring. Static artifact review completed; CodeQL branch screenshot showed zero open alerts.
-2. Verify browser compatibility after final isolation policies, review residual CSP, validate cache/API and timestamp evidence, preserve exact tested proxy configuration, and obtain owner risk dispositions. Combined-report generation and inspected sections verified. Repeat passive scan if policies change. Never scan external FCA/USDA services.
+2. Verify browser compatibility after final isolation policies, review residual CSP, validate cache/API and timestamp evidence, obtain owner risk dispositions, and verify the preserved configuration against the local file. Combined-report generation and inspected sections verified. Repeat passive scan if policies change. Never scan external FCA/USDA services.
 3. After approved initial merge and a successful main-branch CodeQL scan, evaluate separate alert severity enforcement and confirm scheduled CI operation.
 4. Review CI action and tool version pinning, assess separate submodules, and document limitations. Do not claim complete platform coverage.
 5. Obtain maintainer review, complete any additional remediation and publish a final dated report before merging.
